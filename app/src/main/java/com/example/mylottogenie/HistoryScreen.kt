@@ -34,9 +34,10 @@ import com.example.mylottogenie.ui.theme.SubTextColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.navigation.NavController
 
 @Composable
-fun HistoryScreen() {
+fun HistoryScreen(navController: NavController) {
     val history = HistoryRepository.history
 
     LazyColumn(
@@ -95,7 +96,7 @@ fun HistoryScreen() {
         item {
             Spacer(modifier = Modifier.height(16.dp))
             DisclaimerText()
-            CopyrightText()
+            CopyrightText(navController)
         }
     }
 }

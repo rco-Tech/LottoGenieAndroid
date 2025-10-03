@@ -1,11 +1,10 @@
 package com.example.mylottogenie
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,103 +18,238 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.mylottogenie.ui.theme.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.delay
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalTime
+import java.time.ZonedDateTime
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsScreen(lotteryName: String, navController: NavController) {
     var generatedNumbers by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var showBuyMeACoffeeDialog by remember { mutableStateOf(false) }
+    var preferredNumbersText by remember { mutableStateOf("") }
+    var showErrorDialog by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+    var countdown by remember { mutableStateOf("") }
 
-    // Dynamic colors based on lottery name
+    LaunchedEffect(lotteryName) {
+        while (true) {
+            countdown = calculateCountdown(lotteryName)
+            delay(1000)
+        }
+    }
+
     val cardColor = when (lotteryName) {
         "Set for Life" -> SetForLifeCardGreen
         "Euromillions" -> EuromillionsCardBlue
+        "Lotto" -> LottoCardPurple
+        "Thunderball" -> ThunderballCardYellow
+        "Lotto HotPicks" -> HotPicksCardRed
+        "EuroMillions HotPicks" -> HotPicksCardDarkOrange
         else -> LottoCardPurple
     }
     val buttonColor = when (lotteryName) {
         "Set for Life" -> SetForLifeButtonGreen
         "Euromillions" -> EuromillionsButtonBlue
+        "Lotto" -> LottoButtonPurple
+        "Thunderball" -> ThunderballButtonYellow
+        "Lotto HotPicks" -> HotPicksButtonRed
+        "EuroMillions HotPicks" -> HotPicksButtonRed
         else -> LottoButtonPurple
     }
+    val textColor = when (lotteryName) {
+        "Thunderball" -> ThunderballTextColor
+        else -> White
+    }
+    val countdownColor = when (lotteryName) {
+        "Thunderball" -> ThunderballTextColor.copy(alpha = 0.7f)
+        else -> Color.LightGray
+    }
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(lotteryName, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+    if (showErrorDialog) {
+        AlertDialog(
+            onDismissRequest = { showErrorDialog = false },
+            title = { Text("Invalid Number") },
+            text = { Text(errorMessage) },
+            confirmButton = {
+                Button(onClick = { showErrorDialog = false }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        LotteryInfoCard(
+            lotteryName = lotteryName,
+            cardColor = cardColor,
+            countdown = countdown,
+            textColor = textColor,
+            countdownColor = countdownColor
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+
+        if (generatedNumbers.isEmpty()) {
+            GeneratePromptCard()
+        } else {
+            GeneratedNumbersCard(numbers = generatedNumbers, lotteryName = lotteryName)
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+
+        PreferredNumbersInput(preferredNumbersText) { preferredNumbersText = it }
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Button(
+                onClick = {
+                    preferredNumbersText = ""
+                    generatedNumbers = emptyList()
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = White,
-                    navigationIconContentColor = White
-                )
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showBuyMeACoffeeDialog = true },
-                containerColor = GreenishCyan,
-                contentColor = Black
-            ) {
-                Icon(Icons.Default.Coffee, contentDescription = "Buy Me a Coffee")
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            Column(
                 modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .weight(1f)
+                    .height(60.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DarkGray)
             ) {
-                LotteryInfoCard(lotteryName = lotteryName, cardColor = cardColor)
-                Spacer(modifier = Modifier.height(24.dp))
-
-                if (generatedNumbers.isEmpty()) {
-                    GeneratePromptCard()
-                } else {
-                    GeneratedNumbersCard(numbers = generatedNumbers, lotteryName = lotteryName)
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-
-                GenerateButton(
-                    lotteryName = lotteryName,
-                    buttonColor = buttonColor
-                ) { numbers ->
-                    generatedNumbers = numbers
-                    HistoryRepository.addToHistory(lotteryName, numbers)
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-
-                LotteryTipsCard(lotteryName = lotteryName)
-                Spacer(modifier = Modifier.weight(1f))
+                Icon(Icons.Default.Clear, "Clear", modifier = Modifier.size(28.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Clear", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
-            if (showBuyMeACoffeeDialog) {
-                BuyMeACoffeeOverlay(onDismiss = { showBuyMeACoffeeDialog = false })
+            GenerateButton(
+                modifier = Modifier.weight(1f),
+                buttonColor = buttonColor
+            ) {
+                val preferred = preferredNumbersText.split(",").mapNotNull { it.trim().toIntOrNull() }
+                val (valid, message) = validateNumbers(preferred, lotteryName)
+                if (valid) {
+                    val generated = NumberGenerator.generateNumbers(lotteryName, preferred)
+                    generatedNumbers = generated
+                    HistoryRepository.addToHistory(lotteryName, generated)
+                } else {
+                    errorMessage = message
+                    showErrorDialog = true
+                }
             }
         }
+        Spacer(modifier = Modifier.height(24.dp))
+
+        LotteryTipsCard(lotteryName = lotteryName)
+        Spacer(modifier = Modifier.height(24.dp))
+        CopyrightText(navController)
     }
 }
 
+private fun calculateCountdown(lotteryName: String): String {
+    val now = ZonedDateTime.now()
+    val (drawDays, drawTime) = when (lotteryName) {
+        "Set for Life" -> listOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY) to LocalTime.of(20, 0)
+        "Euromillions" -> listOf(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY) to LocalTime.of(20, 45)
+        "Lotto" -> listOf(DayOfWeek.WEDNESDAY, DayOfWeek.SATURDAY) to LocalTime.of(20, 0)
+        "Thunderball" -> listOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY) to LocalTime.of(20, 0)
+        "Lotto HotPicks" -> listOf(DayOfWeek.WEDNESDAY, DayOfWeek.SATURDAY) to LocalTime.of(20, 0)
+        "EuroMillions HotPicks" -> listOf(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY) to LocalTime.of(20, 45)
+        else -> return ""
+    }
+
+    var nextDrawDate = now.toLocalDate()
+    while (true) {
+        if (nextDrawDate.dayOfWeek in drawDays) {
+            val nextDrawDateTime = ZonedDateTime.of(nextDrawDate, drawTime, now.zone)
+            if (nextDrawDateTime.isAfter(now)) {
+                val duration = Duration.between(now, nextDrawDateTime)
+                val days = duration.toDays()
+                val hours = duration.toHours() % 24
+                val minutes = duration.toMinutes() % 60
+                val seconds = duration.toSeconds() % 60
+
+                return "Next draw in: ${days}d ${hours}h ${minutes}m ${seconds}s"
+            }
+        }
+        nextDrawDate = nextDrawDate.plusDays(1)
+    }
+}
+
+fun validateNumbers(numbers: List<Int>, lotteryName: String): Pair<Boolean, String> {
+    val ranges = when (lotteryName) {
+        "Set for Life" -> listOf(1..47, 1..10)
+        "Euromillions" -> listOf(1..50, 1..12)
+        "Lotto" -> listOf(1..59)
+        "Thunderball" -> listOf(1..39, 1..14)
+        "Lotto HotPicks" -> listOf(1..59)
+        "EuroMillions HotPicks" -> listOf(1..50)
+        else -> listOf(1..59)
+    }
+
+    for (number in numbers) {
+        var inRange = false
+        for (range in ranges) {
+            if (number in range) {
+                inRange = true
+                break
+            }
+        }
+        if (!inRange) {
+            return Pair(false, "Number $number is not valid for $lotteryName. Please check the number ranges and try again.")
+        }
+    }
+    return Pair(true, "")
+}
+
 @Composable
-fun LotteryInfoCard(lotteryName: String, cardColor: Color) {
+fun PreferredNumbersInput(value: String, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text("Enter preferred numbers (e.g. 5,12,23)") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+fun LotteryInfoCard(
+    lotteryName: String,
+    cardColor: Color,
+    countdown: String,
+    textColor: Color,
+    countdownColor: Color
+) {
     val icon = when (lotteryName) {
         "Set for Life" -> Icons.Default.DateRange
         "Euromillions" -> Icons.Default.Star
-        else -> Icons.Filled.Casino // Corrected icon reference
+        "Lotto" -> Icons.Filled.Casino
+        "Thunderball" -> Icons.Default.Bolt
+        "Lotto HotPicks" -> Icons.Default.LocalFireDepartment
+        "EuroMillions HotPicks" -> Icons.Default.LocalFireDepartment
+        else -> Icons.Filled.Casino
     }
     val description = when (lotteryName) {
         "Set for Life" -> "£10,000 every month for 30 years"
         "Euromillions" -> "Europe's biggest lottery"
+        "Lotto" -> "UK's original lottery"
+        "Thunderball" -> "Top prize of £500,000"
+        "Lotto HotPicks" -> "Win £350,000 by matching 5 numbers"
+        "EuroMillions HotPicks" -> "Win £1 million by matching 5 numbers"
         else -> "UK's original lottery"
     }
     val details = when (lotteryName) {
         "Set for Life" -> "Pick 5 main numbers from 1-47 and 1 Life Ball from 1-10. Match all numbers to win the top prize of £10,000 every month for 30 years!"
         "Euromillions" -> "Pick 5 main numbers from 1-50 and 2 Lucky Stars from 1-12. Jackpots start at €17 million and can roll over to €240 million!"
+        "Lotto" -> "Pick 6 numbers from 1-59. The UK's National Lottery game since 1994. Jackpots start at £2 million and can roll over to create huge prizes!"
+        "Thunderball" -> "Pick 5 main numbers from 1-39 and 1 Thunderball from 1-14. Match all numbers to win the top prize of £500,000!"
+        "Lotto HotPicks" -> "Pick 5 main numbers from 1-59. Uses the main Lotto draw. Match all 5 numbers to win the top prize of £350,000!"
+        "EuroMillions HotPicks" -> "Pick 5 main numbers from 1-50. Uses the main EuroMillions draw. Match all 5 numbers to win the top prize of £1 million!"
         else -> "Pick 6 numbers from 1-59. The UK's National Lottery game since 1994. Jackpots start at £2 million and can roll over to create huge prizes!"
     }
 
@@ -129,16 +263,18 @@ fun LotteryInfoCard(lotteryName: String, cardColor: Color) {
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(40.dp),
-                    tint = White
+                    tint = textColor
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
-                    Text(lotteryName, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = White)
-                    Text(description, fontSize = 14.sp, color = White)
+                    Text(lotteryName, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = textColor)
+                    Text(description, fontSize = 14.sp, color = textColor)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            Text(details, fontSize = 16.sp, color = White)
+            Text(details, fontSize = 16.sp, color = textColor)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(countdown, fontSize = 12.sp, color = countdownColor, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -197,7 +333,14 @@ fun GeneratedNumbersCard(numbers: List<Int>, lotteryName: String) {
                     Spacer(modifier = Modifier.height(8.dp))
                     NumberRow(numbers = luckyStars, color = SpecialNumberOrange)
                 }
-                else -> { // Lotto
+                "Thunderball" -> {
+                    val mainNumbers = numbers.take(5)
+                    val thunderball = numbers.takeLast(1)
+                    NumberRow(numbers = mainNumbers, color = MainNumberPurple)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    NumberRow(numbers = thunderball, color = SpecialNumberOrange)
+                }
+                else -> {
                     NumberRow(numbers = numbers, color = MainNumberPurple)
                 }
             }
@@ -206,15 +349,10 @@ fun GeneratedNumbersCard(numbers: List<Int>, lotteryName: String) {
 }
 
 @Composable
-fun GenerateButton(lotteryName: String, buttonColor: Color, onGenerate: (List<Int>) -> Unit) {
+fun GenerateButton(modifier: Modifier = Modifier, buttonColor: Color, onClick: () -> Unit) {
     Button(
-        onClick = {
-            val numbers = NumberGenerator.generateNumbers(lotteryName)
-            onGenerate(numbers)
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp),
+        onClick = onClick,
+        modifier = modifier.height(60.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = buttonColor)
     ) {
@@ -241,10 +379,28 @@ fun LotteryTipsCard(lotteryName: String) {
             "Available in 9 European countries",
             "Odds of winning jackpot: 1 in 139,838,160"
         )
-        else -> listOf(
+        "Lotto" -> listOf(
             "Draws take place every Wednesday & Saturday at 8pm",
             "Lotto Plus 5: Extra £1 million prizes available",
             "Odds of winning jackpot: 1 in 45,057,474"
+        )
+        "Thunderball" -> listOf(
+            "Draws take place every Tuesday, Wednesday, Friday, and Saturday at 8pm",
+            "Top prize is £500,000",
+            "Odds of winning jackpot: 1 in 8,060,598"
+        )
+        "Lotto HotPicks" -> listOf(
+            "Draws take place every Wednesday & Saturday at 8pm",
+            "Uses the same numbers as the main Lotto draw",
+            "Odds of winning Pick 5: 1 in 834,398"
+        )
+        "EuroMillions HotPicks" -> listOf(
+            "Draws take place every Tuesday & Friday at 8:45pm",
+            "Uses the same numbers as the main EuroMillions draw",
+            "Odds of winning Pick 5: 1 in 2,118,760"
+        )
+        else -> listOf(
+            "Remember to play responsibly"
         )
     }
 
