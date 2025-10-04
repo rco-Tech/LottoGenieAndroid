@@ -263,7 +263,7 @@ fun LottoApp(navController: NavController) {
 @Composable
 fun BuyMeACoffeeOverlay(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val paypalUrl = "https://www.paypal.com/qrcodes/p2pqrc/M7X58XGQZJMKG"
+    val paypalUrl = "https://www.paypal.com/qrcodes/p2pqrc/ESZLVV5QEGCAY"
 
     Box(
         modifier = Modifier
@@ -292,9 +292,13 @@ fun BuyMeACoffeeOverlay(onDismiss: () -> Unit) {
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(24.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     Button(
                         onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = AppPurple)
                     ) { Text("CANCEL") }
                     Button(
@@ -303,8 +307,9 @@ fun BuyMeACoffeeOverlay(onDismiss: () -> Unit) {
                             context.startActivity(intent)
                             onDismiss()
                         },
+                        modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = AppPurple)
-                    ) { Text("GO TO PAYPAL") }
+                    ) { Text("PAYPAL") }
                 }
             }
         }
@@ -450,8 +455,6 @@ fun LotterySelectionScreen(navController: NavController, onGenerateAll: () -> Un
         Spacer(modifier = Modifier.height(32.dp))
         QuickActions(onGenerateAll = onGenerateAll, onClearAll = {})
         Spacer(modifier = Modifier.height(32.dp))
-        DisclaimerText()
-        CopyrightText(navController)
     }
 }
 
@@ -515,8 +518,6 @@ fun GeneratedNumbersScreen(
         Spacer(modifier = Modifier.height(32.dp))
         QuickActions(onGenerateAll = onGenerateAll, onClearAll = onClearAll)
         Spacer(modifier = Modifier.height(32.dp))
-        DisclaimerText()
-        CopyrightText(navController)
     }
 }
 
@@ -644,7 +645,7 @@ private fun calculateCountdown(lotteryName: String): String {
                 val days = duration.toDays()
                 val hours = duration.toHours() % 24
                 val minutes = duration.toMinutes() % 60
-                val seconds = duration.toSeconds() % 60
+                val seconds = duration.toMillis() / 1000 % 60
 
                 return "Next draw in: ${days}d ${hours}h ${minutes}m ${seconds}s"
             }

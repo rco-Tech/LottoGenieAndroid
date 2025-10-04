@@ -2,8 +2,11 @@ package com.example.mylottogenie
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateListOf
+import com.example.mylottogenie.HistoryItem
+import com.example.mylottogenie.HistoryStorage
 
-object HistoryRepository {
+
+object  HistoryRepository {
     private val _history = mutableStateListOf<HistoryItem>()
     val history: List<HistoryItem> = _history
 

@@ -146,7 +146,6 @@ fun DetailsScreen(lotteryName: String, navController: NavController) {
 
         LotteryTipsCard(lotteryName = lotteryName)
         Spacer(modifier = Modifier.height(24.dp))
-        CopyrightText(navController)
     }
 }
 
@@ -171,7 +170,7 @@ private fun calculateCountdown(lotteryName: String): String {
                 val days = duration.toDays()
                 val hours = duration.toHours() % 24
                 val minutes = duration.toMinutes() % 60
-                val seconds = duration.toSeconds() % 60
+                val seconds = duration.toMillis() / 1000 % 60
 
                 return "Next draw in: ${days}d ${hours}h ${minutes}m ${seconds}s"
             }
